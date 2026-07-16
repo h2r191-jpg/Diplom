@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cloud-postgres
+    environment:
+      POSTGRES_DB: clouddb
+      POSTGRES_USER: clouduser
+      POSTGRES_PASSWORD: cloudpassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U clouduser -d clouddb" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  backend:
+    build: .
+    container_name: cloud-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/clouddb
+      SPRING_DATASOURCE_USERNAME: clouduser
+      SPRING_DATASOURCE_PASSWORD: cloudpassword
+      APP_STORAGE_PATH: /data/files
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:8081
+    ports:
+      - "8080:8080"
+    volumes:
+      - files_data:/data/files
+    restart: unless-stopped
+    networks:
+      - cloud-network
+
+volumes:
+  postgres_data:
+  files_data:
+
+networks:
+  cloud-network:
+    driver: bridge

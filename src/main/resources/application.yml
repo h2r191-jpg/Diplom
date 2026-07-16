@@ -1,0 +1,25 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/cloudstorage
+    driver-class-name: org.postgresql.Driver
+    username: postgres
+    password: secret
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  h2:
+    console:
+      enabled: false
+      path: /h2-console
+
+app:
+  jwt-secret: "c3VwZXItc2VjcmV0LWtleQ=="
+  storage-path: ./tmp-storage-local
+  cors:
+    allowed-origins: http://localhost:8081
+
+logging:
+  level:
+    org.springframework: INFO
+    ru.example: DEBUG
