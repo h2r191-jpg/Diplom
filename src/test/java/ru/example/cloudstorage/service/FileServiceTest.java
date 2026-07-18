@@ -1,10 +1,9 @@
 package ru.example.cloudstorage.service;
 
 import ru.example.cloudstorage.config.AppProperties;
-import ru.example.cloudstorage.dto.FileListResponse;
-import ru.example.cloudstorage.dto.UploadResponse;
-import ru.example.cloudstorage.exception.BadRequestException;
+import ru.example.cloudstorage.exception.FileAlreadyExistsException;
 import ru.example.cloudstorage.exception.FileNotFoundException;
+import ru.example.cloudstorage.exception.EmptyNewNameException;
 import ru.example.cloudstorage.model.FileEntity;
 import ru.example.cloudstorage.model.UserEntity;
 import ru.example.cloudstorage.repository.FileRepository;
@@ -74,10 +73,10 @@ class FileServiceTest {
         when(fileRepository.save(any(FileEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        UploadResponse response = fileService.upload(testUser, filename, testFile);
+        FileEntity savedEntity = fileService.upload(testUser, filename, testFile);
 
-        assertThat(response.filename()).isEqualTo(filename);
-        assertThat(response.size()).isEqualTo(testFile.getSize());
+        assertThat(savedEntity.getFilename()).isEqualTo(filename);
+        assertThat(savedEntity.getSize()).isEqualTo(testFile.getSize());
 
         Path userDir = tempDir.resolve("1");
         Path storedFile = userDir.resolve(filename);
@@ -92,14 +91,14 @@ class FileServiceTest {
     }
 
     @Test
-    @DisplayName("Загрузка дубликата выбрасывает BadRequestException")
-    void uploadDuplicate_shouldThrowBadRequest() {
+    @DisplayName("Загрузка дубликата выбрасывает FileAlreadyExistsException")
+    void uploadDuplicate_shouldThrowFileAlreadyExists() {
         String filename = "test.txt";
         when(fileRepository.findByFilenameAndUser(filename, testUser))
                 .thenReturn(Optional.of(mock(FileEntity.class)));
 
         assertThatThrownBy(() -> fileService.upload(testUser, filename, testFile))
-                .isInstanceOf(BadRequestException.class)
+                .isInstanceOf(FileAlreadyExistsException.class)
                 .hasMessage("File with this name already exists for the user");
 
         verify(fileRepository, never()).save(any());
@@ -115,13 +114,13 @@ class FileServiceTest {
 
         when(fileRepository.findAllByUserOrderByUploadedAtDesc(testUser)).thenReturn(all);
 
-        FileListResponse response = fileService.list(testUser, 2);
-        assertThat(response.files()).hasSize(2);
-        assertThat(response.files().get(0).filename()).isEqualTo("a.txt");
-        assertThat(response.files().get(1).filename()).isEqualTo("b.txt");
+        List<FileEntity> response = fileService.list(testUser, 2);
+        assertThat(response).hasSize(2);
+        assertThat(response.get(0).getFilename()).isEqualTo("a.txt");
+        assertThat(response.get(1).getFilename()).isEqualTo("b.txt");
 
-        FileListResponse allResponse = fileService.list(testUser, null);
-        assertThat(allResponse.files()).hasSize(3);
+        List<FileEntity> allResponse = fileService.list(testUser, null);
+        assertThat(allResponse).hasSize(3);
     }
 
     @Test
@@ -187,8 +186,8 @@ class FileServiceTest {
     }
 
     @Test
-    @DisplayName("Переименование с уже существующим именем выбрасывает BadRequestException")
-    void renameToExisting_shouldThrowBadRequest() {
+    @DisplayName("Переименование с уже существующим именем выбрасывает FileAlreadyExistsException")
+    void renameToExisting_shouldThrowFileAlreadyExists() {
         String oldName = "old.txt";
         String newName = "existing.txt";
         FileEntity entity = mock(FileEntity.class);
@@ -198,8 +197,24 @@ class FileServiceTest {
                 .thenReturn(Optional.of(mock(FileEntity.class)));
 
         assertThatThrownBy(() -> fileService.rename(testUser, oldName, newName))
-                .isInstanceOf(BadRequestException.class)
+                .isInstanceOf(FileAlreadyExistsException.class)
                 .hasMessage("File with new name already exists");
+
+        verify(fileRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Переименование с пустым новым именем выбрасывает EmptyNewNameException")
+    void renameToEmptyName_shouldThrowEmptyNewName() {
+        String oldName = "old.txt";
+        String newName = "";
+        FileEntity entity = mock(FileEntity.class);
+        when(fileRepository.findByFilenameAndUser(oldName, testUser))
+                .thenReturn(Optional.of(entity));
+
+        assertThatThrownBy(() -> fileService.rename(testUser, oldName, newName))
+                .isInstanceOf(EmptyNewNameException.class)
+                .hasMessage("New name cannot be empty");
 
         verify(fileRepository, never()).save(any());
     }

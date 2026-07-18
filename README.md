@@ -29,43 +29,51 @@ FRONT (Vue.js) → Backend (Spring Boot) → PostgreSQL → File Storage (дис
 src/
 ├── main/
 │ ├── java/ru/example/cloudstorage/
-│ │ ├── CloudStorageApplication.java
+│ │ ├── CloudStorageApplication
 │ │ ├── config/
-│ │ │ ├── AppProperties.java # настройки (storage-path, cors)
-│ │ │ ├── SecurityConfig.java # конфигурация Spring Security
-│ │ │ ├── AuthTokenFilter.java # фильтр проверки токена
-│ │ │ └── WebConfig.java # CORS настройки
+│ │ │ ├── AppProperties # настройки (storage-path, cors)
+│ │ │ ├── SecurityConfig # конфигурация Spring Security
+│ │ │ ├── AuthTokenFilter # фильтр проверки токена
+│ │ │ └── WebConfig # CORS настройки
 │ │ ├── controller/
-│ │ │ ├── AuthController.java # /login, /logout
-│ │ │ └── FileController.java # /list, /file (POST, GET, PUT, DELETE)
+│ │ │ ├── AuthController # /login, /logout
+│ │ │ └── FileController # /list, /file (POST, GET, PUT, DELETE)
 │ │ ├── dto/
-│ │ │ ├── LoginRequest.java
-│ │ │ ├── LoginResponse.java # поле auth-token
-│ │ │ ├── UploadResponse.java
-│ │ │ ├── FileListResponse.java
-│ │ │ ├── RenameRequest.java # тело запроса для переименования
-│ │ │ └── ErrorResponse.java # структура ответа об ошибке
+│ │ │ ├── LoginRequest
+│ │ │ ├── LoginResponse # поле auth-token
+│ │ │ ├── UploadResponse
+│ │ │ ├── FileListResponse
+│ │ │ ├── RenameRequest # тело запроса для переименования
+│ │ │ └── ErrorResponse # структура ответа об ошибке
 │ │ ├── exception/
-│ │ │ ├── ApiExceptionHandler.java # глобальный обработчик
-│ │ │ ├── UnauthorizedException.java
-│ │ │ ├── BadRequestException.java
-│ │ │ └── FileNotFoundException.java
+│ │ │ ├── ApiExceptionHandler # глобальный обработчик
+│ │ │ ├── BadRequestException
+│ │ │ ├── EmptyFileException
+│ │ │ ├── EmptyNewNameException
+│ │ │ ├── FileAlreadyExistsException
+│ │ │ ├── FileNotFoundException
+│ │ │ ├── InvalidFilenameException
+│ │ │ ├── InvalidFilePathException
+│ │ │ └── UnauthorizedException
+│ │ ├── filter/
+│ │ │ └── JwtAuthFilter
 │ │ ├── model/
-│ │ │ ├── UserEntity.java
-│ │ │ └── FileEntity.java
+│ │ │ ├── UserEntity
+│ │ │ └── FileEntity
 │ │ ├── repository/
-│ │ │ ├── UserRepository.java
-│ │ │ └── FileRepository.java
+│ │ │ ├── UserRepository
+│ │ │ └── FileRepository
 │ │ └── service/
-│ │ ├── AuthService.java # логика логина/логаута
-│ │ └── FileService.java # работа с файлами
+│ │ ├── AuthService # логика логина/логаута
+│ │ └── FileService # работа с файлами
 │ │ ├──util/
 │ │ └──JwtUtil
 │ └── resources/
 │ ├── application.yml
+│ ├── db/migration/changelog
+│ │ └── 001-create-tables.sq
 │ ├── db/migration/
 │ │ └── V1__init.sql # Flyway-скрипт создания таблиц
-│ └── logback-spring.xml
 └── test/
 ├── java/ru/example/cloudstorage/
 │ ├── service/ # Unit-тесты с Mockito

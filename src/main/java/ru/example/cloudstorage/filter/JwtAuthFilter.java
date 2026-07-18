@@ -38,20 +38,24 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         String path = request.getServletPath();
         if ("/login".equals(path) || "/error".equals(path)) {
+            log.debug("Skipping JWT auth for path: {}", path);
             filterChain.doFilter(request, response);
             return;
         }
 
         String header = request.getHeader("Authorization");
         if (header == null || !header.startsWith("Bearer ")) {
+            log.debug("Missing or invalid Authorization header for path: {}", path);
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Missing Authorization Header");
             return;
         }
 
         String token = header.substring(7);
+        log.debug("Processing JWT token for path: {}", path);
 
         try {
             String login = jwtUtil.validateAndExtractLogin(token);
+            log.debug("Extracted login from token: {}", login);
 
             UserEntity user = userRepository.findByLogin(login)
                     .filter(UserEntity::isEnabled)
@@ -60,6 +64,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             UsernamePasswordAuthenticationToken auth =
                     new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
             SecurityContextHolder.getContext().setAuthentication(auth);
+            log.debug("Authentication set for user: {}", login);
 
         } catch (UnauthorizedException ex) {
             log.debug("JWT validation failed for {}", request.getRequestURI(), ex);

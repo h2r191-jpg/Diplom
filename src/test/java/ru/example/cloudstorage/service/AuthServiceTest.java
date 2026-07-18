@@ -9,7 +9,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import ru.example.cloudstorage.dto.LoginRequest;
-import ru.example.cloudstorage.dto.LoginResponse;
 import ru.example.cloudstorage.exception.UnauthorizedException;
 import ru.example.cloudstorage.model.UserEntity;
 import ru.example.cloudstorage.repository.UserRepository;
@@ -53,32 +52,40 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("Успешный логин возвращает токен")
-    void loginSuccess_shouldReturnToken() {
+    @DisplayName("Успешная аутентификация возвращает UserEntity")
+    void authenticateSuccess_shouldReturnUserEntity() {
         when(userRepository.findByLogin("user")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("password", "encodedPassword"))
                 .thenReturn(true);
 
+        UserEntity user = authService.authenticate(loginRequest);
+
+        assertThat(user).isEqualTo(testUser);
+        verify(userRepository).findByLogin("user");
+        verify(passwordEncoder).matches("password", "encodedPassword");
+    }
+
+    @Test
+    @DisplayName("Генерация токена возвращает строку")
+    void generateToken_shouldReturnToken() {
         String fakeToken = "fake-jwt-string";
         when(jwtUtil.generateToken(testUser)).thenReturn(fakeToken);
 
-        LoginResponse response = authService.login(loginRequest);
+        String token = authService.generateToken(testUser);
 
-        assertThat(response.authToken()).isEqualTo(fakeToken);
-        verify(userRepository).findByLogin("user");
-        verify(passwordEncoder).matches("password", "encodedPassword");
+        assertThat(token).isEqualTo(fakeToken);
         verify(jwtUtil).generateToken(testUser);
     }
 
     @Test
-    @DisplayName("Логин с неверным паролем выбрасывает UnauthorizedException")
-    void loginWithWrongPassword_shouldThrowUnauthorized() {
+    @DisplayName("Аутентификация с неверным паролем выбрасывает UnauthorizedException")
+    void authenticateWithWrongPassword_shouldThrowUnauthorized() {
         when(userRepository.findByLogin("user")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("wrong", "encodedPassword"))
                 .thenReturn(false);
 
         LoginRequest wrongRequest = new LoginRequest("user", "wrong");
-        assertThatThrownBy(() -> authService.login(wrongRequest))
+        assertThatThrownBy(() -> authService.authenticate(wrongRequest))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessage("Invalid credentials");
 
@@ -88,12 +95,12 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("Логин с несуществующим пользователем выбрасывает UnauthorizedException")
-    void loginWithNonExistentUser_shouldThrowUnauthorized() {
+    @DisplayName("Аутентификация с несуществующим пользователем выбрасывает UnauthorizedException")
+    void authenticateWithNonExistentUser_shouldThrowUnauthorized() {
         when(userRepository.findByLogin("unknown")).thenReturn(Optional.empty());
 
         LoginRequest request = new LoginRequest("unknown", "password");
-        assertThatThrownBy(() -> authService.login(request))
+        assertThatThrownBy(() -> authService.authenticate(request))
                 .isInstanceOf(UnauthorizedException.class)
                 .hasMessage("Invalid credentials");
 

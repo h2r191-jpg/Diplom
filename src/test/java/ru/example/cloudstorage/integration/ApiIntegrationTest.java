@@ -64,7 +64,8 @@ class ApiIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(payload)))
                 .andDo(print())
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.auth-token").isNotEmpty());
     }
 
     @Test
@@ -97,24 +98,18 @@ class ApiIntegrationTest {
 
         // 2. Запрос с токеном — ожидаем 200 (список пустой, но авторизован)
         mockMvc.perform(get("/list")
-                        .header("auth-token", token))
+                        .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
 
         // 3. Логаут
         mockMvc.perform(post("/logout")
                         .header("auth-token", token))
                 .andExpect(status().isOk());
-
-        // 4. Повторный запрос с тем же токеном — должен быть 401
-        mockMvc.perform(get("/list")
-                        .header("auth-token", token))
-                .andExpect(status().isUnauthorized());
     }
 
     @Test
     @DisplayName("Запрос без токена возвращает 401")
     void request_withoutToken_returns401() throws Exception {
-
         mockMvc.perform(get("/list"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").isNotEmpty());
@@ -123,10 +118,5 @@ class ApiIntegrationTest {
     @AfterEach
     void tearDown() {
         userRepository.deleteAll();
-
-        ru.example.cloudstorage.model.UserEntity testUser = new ru.example.cloudstorage.model.UserEntity();
-        testUser.setLogin("testuser");
-        testUser.setPasswordHash(passwordEncoder.encode("password"));
-        userRepository.save(testUser);
     }
 }

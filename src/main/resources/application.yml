@@ -4,9 +4,12 @@ spring:
     driver-class-name: org.postgresql.Driver
     username: postgres
     password: secret
+  liquibase:
+      enabled: true
+      change-log: classpath:db/changelog/db.changelog-master.xml
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: true
   h2:
     console:
@@ -23,3 +26,4 @@ logging:
   level:
     org.springframework: INFO
     ru.example: DEBUG
+    org.springframework.security: DEBUG
